@@ -1,14 +1,8 @@
 name: Deploy
 
+# Manual until production is cut over from cloudflare-workers/ghcr-proxy: a push-triggered deploy
+# would replace the live Worker (and drop its allowlist var) on the first merge.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'index.ts'
-      - 'wrangler.toml'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
 concurrency:
