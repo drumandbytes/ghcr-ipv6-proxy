@@ -1,4 +1,4 @@
-// Pull-only proxy in front of ghcr.io for hosts that have no IPv4/IPv6 route to it: ghcr.io has no AAAA
+// Pull-only proxy in front of ghcr.io for hosts that have no IPv4 route: ghcr.io has no AAAA
 // record, but its blob host (pkg-containers.githubusercontent.com) does. Manifests and tokens go through
 // this Worker; blobs are a 307 to a signed URL on the blob host, which the client follows itself, so no
 // image bytes pass through here.
@@ -20,6 +20,11 @@ export function timingSafeEqual(a: string, b: string): boolean {
     mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i % b.length);
   }
   return mismatch === 0;
+}
+
+// Fail closed: with unset secrets the expected login would be `undefined:undefined`.
+function configured(env: Env): boolean {
+  return Boolean(env.PROXY_USER && env.PROXY_PASSWORD && env.GHCR_USER && env.GHCR_TOKEN);
 }
 
 function authorized(req: Request, env: Env): boolean {
@@ -57,6 +62,7 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method !== "GET" && req.method !== "HEAD") return new Response("method not allowed", { status: 405 });
     const { pathname } = new URL(req.url);
+    if (!configured(env)) return new Response("proxy secrets are not set", { status: 500 });
 
     if (pathname === "/v2/" || pathname === "/v2") {
       if (!authorized(req, env)) return challenge();

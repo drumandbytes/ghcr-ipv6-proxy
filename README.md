@@ -50,6 +50,15 @@ In a compose file, use `registry.example.com/your-org/image-a:v1.2.3` as the ima
 - Each pull costs a few Worker invocations (manifest requests and token exchanges). Layer downloads do not.
 - Basic auth credentials are compared in constant time. Use a long random `PROXY_PASSWORD`.
 
+## Troubleshooting
+
+- `401` on `docker login` or pull: `PROXY_USER` or `PROXY_PASSWORD` differs from what you gave Docker. Secrets live on the Worker; `wrangler secret list` shows which are set.
+- `500 proxy secrets are not set`: one of `PROXY_USER`, `PROXY_PASSWORD`, `GHCR_USER`, `GHCR_TOKEN` is missing. The Worker refuses to run unconfigured.
+- `404` for an image you can pull from `ghcr.io`: the repository is not in `ALLOWED_REPOS` (exact `owner/name`, comma separated).
+- `denied` or `unauthorized` from GitHub: the PAT lacks `read:packages`, or its owner cannot see that package.
+- Blob download fails: the host must reach `pkg-containers.githubusercontent.com` over IPv6; test with `curl -6 -I https://pkg-containers.githubusercontent.com`.
+- Anything else: `npx wrangler tail` while you pull.
+
 ## Develop
 
 ```sh
