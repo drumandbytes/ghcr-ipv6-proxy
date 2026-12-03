@@ -22,6 +22,11 @@ export function timingSafeEqual(a: string, b: string): boolean {
   return mismatch === 0;
 }
 
+// Fail closed: with unset secrets the expected login would be `undefined:undefined`.
+function configured(env: Env): boolean {
+  return Boolean(env.PROXY_USER && env.PROXY_PASSWORD && env.GHCR_USER && env.GHCR_TOKEN);
+}
+
 function authorized(req: Request, env: Env): boolean {
   const expected = `Basic ${btoa(`${env.PROXY_USER}:${env.PROXY_PASSWORD}`)}`;
   return timingSafeEqual(req.headers.get("authorization") ?? "", expected);
@@ -57,6 +62,7 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method !== "GET" && req.method !== "HEAD") return new Response("method not allowed", { status: 405 });
     const { pathname } = new URL(req.url);
+    if (!configured(env)) return new Response("proxy secrets are not set", { status: 500 });
 
     if (pathname === "/v2/" || pathname === "/v2") {
       if (!authorized(req, env)) return challenge();

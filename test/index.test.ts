@@ -46,6 +46,18 @@ describe("auth", () => {
   });
 });
 
+describe("configuration", () => {
+  it("answers 500 for every route while a secret is missing, even for the literal undefined:undefined login", async () => {
+    const f = stubFetch(() => new Response("x"));
+    const res = await worker.fetch(
+      new Request("https://registry.test/v2/", { headers: { authorization: `Basic ${btoa("undefined:undefined")}` } }),
+      { ...env, PROXY_USER: undefined, PROXY_PASSWORD: undefined } as unknown as Env,
+    );
+    expect(res.status).toBe(500);
+    expect(f).not.toHaveBeenCalled();
+  });
+});
+
 describe("routing", () => {
   it("refuses writes", async () => {
     expect((await call("/v2/acme/app-a/manifests/v1", { method: "PUT", headers: AUTH })).status).toBe(405);
