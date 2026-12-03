@@ -1,4 +1,4 @@
-// Pull-only proxy in front of ghcr.io for hosts that have no IPv4/IPv6 route to it: ghcr.io has no AAAA
+// Pull-only proxy in front of ghcr.io for hosts that have no IPv4 route: ghcr.io has no AAAA
 // record, but its blob host (pkg-containers.githubusercontent.com) does. Manifests and tokens go through
 // this Worker; blobs are a 307 to a signed URL on the blob host, which the client follows itself, so no
 // image bytes pass through here.
