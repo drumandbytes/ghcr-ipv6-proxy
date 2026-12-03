@@ -1,0 +1,18 @@
+name = "ghcr-proxy"
+main = "index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+# Serve it on a hostname of a zone in your account (a custom domain creates the DNS record for you):
+# routes = [{ pattern = "registry.example.com", custom_domain = true }]
+
+# Secrets (wrangler secret put <name>): PROXY_USER, PROXY_PASSWORD (what `docker login` uses),
+# GHCR_USER, GHCR_TOKEN (a classic PAT with read:packages), ALLOWED_REPOS (comma-separated, see below).
+# ALLOWED_REPOS can also be a plain var; a secret keeps your image names out of the repository and
+# survives deploys.
+#
+# [vars]
+# ALLOWED_REPOS = "your-org/image-a,your-org/image-b"
+
+[observability]
+enabled = false
