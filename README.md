@@ -51,6 +51,15 @@ In a compose file, use `registry.example.com/your-org/image-a:v1.2.3` as the ima
 - Each pull costs a few Worker invocations (manifest requests and token exchanges). Layer downloads do not.
 - Basic auth credentials are compared in constant time. Use a long random `PROXY_PASSWORD`.
 
+## Alternatives
+
+- **Wait for GitHub.** `ghcr.io` has no AAAA record today. If that changes, delete this Worker.
+- **Pull from another registry.** Docker Hub ([IPv6 GA](https://www.docker.com/blog/docker-hub-registry-ipv6-support-now-generally-available/)) and [Amazon ECR](https://aws.amazon.com/about-aws/whats-new/2025/05/amazon-ecr-support-ipv6) serve IPv6. Mirror your images there in CI. You then maintain a second registry and its credentials.
+- **NAT64/DNS64.** A DNS64 resolver plus a NAT64 gateway (your provider's, or your own, for example bind9 with Jool) lets IPv6-only hosts reach IPv4-only sites without a proxy. It is network setup you own and debug.
+- **Pay for an IPv4 address** on the host. Hetzner Cloud lists [about €0.50 a month](https://docs.hetzner.com/general/infrastructure-and-availability/ipv4-pricing) for a primary IPv4 (check the page for current prices), which is cheaper than most of the above if you only need one host.
+
+This Worker fits when you want `ghcr.io` to stay the source of truth (public or private images), have no server to run, and can tolerate a Cloudflare dependency on the pull path.
+
 ## Troubleshooting
 
 - `401` on `docker login` or pull: `PROXY_USER` or `PROXY_PASSWORD` differs from what you gave Docker. Secrets live on the Worker; `wrangler secret list` shows which are set.
