@@ -1,17 +1,11 @@
 name: Deploy
 
-# Deploys to the Cloudflare account behind CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID. The allowlist comes from the
-# ALLOWED_REPOS repository variable (Settings > Secrets and variables > Actions > Variables), so image names stay out of
-# wrangler.toml. The other secrets (PROXY_USER, PROXY_PASSWORD, GHCR_USER, GHCR_TOKEN) live on the Worker itself.
+# Optional convenience for your own fork: deploys to the Cloudflare account behind the CLOUDFLARE_API_TOKEN and
+# CLOUDFLARE_ACCOUNT_ID repository secrets (Workers Scripts: Edit). Run it from the Actions tab. The proxy's own
+# secrets (PROXY_USER, PROXY_PASSWORD, GHCR_USER, GHCR_TOKEN) live on the Worker. ALLOWED_REPOS is a Worker secret
+# or a `[vars]` entry in wrangler.toml; to keep it out of both, set a repository variable of that name and this
+# workflow passes it with --var.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'index.ts'
-      - 'wrangler.toml'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
 # Queue rather than cancel, so an older deploy can't finish last and win.
@@ -39,4 +33,4 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy --var ALLOWED_REPOS:${{ vars.ALLOWED_REPOS }}
+          command: ${{ vars.ALLOWED_REPOS && format('deploy --var ALLOWED_REPOS:{0}', vars.ALLOWED_REPOS) || 'deploy' }}
