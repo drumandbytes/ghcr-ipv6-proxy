@@ -8,6 +8,8 @@ export interface Env {
   GHCR_USER: string;
   GHCR_TOKEN: string;
   ALLOWED_REPOS: string;
+  // optional Workers Rate Limiting binding, see wrangler.toml
+  LIMITER?: { limit(opts: { key: string }): Promise<{ success: boolean }> };
 }
 
 const GHCR = "https://ghcr.io";
@@ -63,6 +65,10 @@ export default {
     if (req.method !== "GET" && req.method !== "HEAD") return new Response("method not allowed", { status: 405 });
     const { pathname } = new URL(req.url);
     if (!configured(env)) return new Response("proxy secrets are not set", { status: 500 });
+    // Per client IP and Cloudflare location, approximate: blunts password guessing, not a hard cap.
+    if (env.LIMITER && !(await env.LIMITER.limit({ key: req.headers.get("cf-connecting-ip") ?? "unknown" })).success) {
+      return new Response("rate limited", { status: 429, headers: { "retry-after": "10" } });
+    }
 
     if (pathname === "/v2/" || pathname === "/v2") {
       if (!authorized(req, env)) return challenge();

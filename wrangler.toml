@@ -14,5 +14,14 @@ workers_dev = false
 # [vars]
 # ALLOWED_REPOS = "your-org/image-a,your-org/image-b"
 
+# Optional per-IP rate limit (approximate, per Cloudflare location; period must be 10 or 60 seconds).
+# Needs Wrangler 4.36+. Unbound = no limit.
+# [[ratelimits]]
+# name = "LIMITER"
+# namespace_id = "1001"
+#   [ratelimits.simple]
+#   limit = 50
+#   period = 10
+
 [observability]
 enabled = false

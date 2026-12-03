@@ -47,6 +47,7 @@ In a compose file, use `registry.example.com/your-org/image-a:v1.2.3` as the ima
 - Pull only. Pushing still goes to `ghcr.io` directly (CI usually has IPv4).
 - Only exact repository names in `ALLOWED_REPOS` are reachable; everything else is `404` without contacting GitHub.
 - One shared GitHub token reads every allowed repository, so give it `read:packages` and nothing else.
+- Optional per-IP rate limit: uncomment the `[[ratelimits]]` block in `wrangler.toml`. It is approximate and per Cloudflare location, so it blunts password guessing rather than capping traffic. Whether the binding is included in your plan is worth checking in Cloudflare's docs.
 - Each pull costs a few Worker invocations (manifest requests and token exchanges). Layer downloads do not.
 - Basic auth credentials are compared in constant time. Use a long random `PROXY_PASSWORD`.
 

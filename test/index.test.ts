@@ -58,6 +58,27 @@ describe("configuration", () => {
   });
 });
 
+describe("rate limiting", () => {
+  it("answers 429 when the limiter says no, keyed by client IP, before any auth or upstream call", async () => {
+    const f = stubFetch(() => new Response("x"));
+    const limit = vi.fn(async () => ({ success: false }));
+    const res = await worker.fetch(
+      new Request("https://registry.test/v2/", { headers: { ...AUTH, "cf-connecting-ip": "203.0.113.9" } }),
+      { ...env, LIMITER: { limit } },
+    );
+    expect(res.status).toBe(429);
+    expect(limit).toHaveBeenCalledWith({ key: "203.0.113.9" });
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it("serves normally while the limiter allows or is not bound", async () => {
+    const allow = { limit: async () => ({ success: true }) };
+    const req = () => new Request("https://registry.test/v2/", { headers: AUTH });
+    expect((await worker.fetch(req(), { ...env, LIMITER: allow })).status).toBe(200);
+    expect((await worker.fetch(req(), env)).status).toBe(200);
+  });
+});
+
 describe("routing", () => {
   it("refuses writes", async () => {
     expect((await call("/v2/acme/app-a/manifests/v1", { method: "PUT", headers: AUTH })).status).toBe(405);
