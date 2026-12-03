@@ -1,23 +1,42 @@
 name: Deploy
 
-# Manual until production is cut over from cloudflare-workers/ghcr-proxy: a push-triggered deploy
-# would replace the live Worker (and drop its allowlist var) on the first merge.
+# Deploys to the Cloudflare account behind CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID. The allowlist comes from the
+# ALLOWED_REPOS repository variable (Settings > Secrets and variables > Actions > Variables), so image names stay out of
+# wrangler.toml. The other secrets (PROXY_USER, PROXY_PASSWORD, GHCR_USER, GHCR_TOKEN) live on the Worker itself.
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.ts'
+      - 'wrangler.toml'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
+# Queue rather than cancel, so an older deploy can't finish last and win.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
   deploy:
-    uses: drumandbytes/reusable-actions/.github/workflows/deploy-cloudflare-worker.yml@v1
-    with:
-      runner: ubuntu-latest
-      working-directory: .
-    secrets:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --var ALLOWED_REPOS:${{ vars.ALLOWED_REPOS }}
